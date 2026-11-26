@@ -1,0 +1,12 @@
+{
+  "name": "context-monitor",
+  "displayName": "Context Monitor",
+  "version": "1.0.0",
+  "description": "实时监控 Antigravity 会话上下文窗口占用圆环、缓存命中、输出速度 (tok/s) 与实际响应模型。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开上下文监控面板查看当前会话占用",
+    "查看当前会话的上下文窗口占用和缓存命中率",
+    "打开 Context Monitor 对比最近会话的 token 消耗"
+  ]
+}

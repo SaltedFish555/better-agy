@@ -1,0 +1,21 @@
+# Local handoff notes, legacy scripts & extracted artifacts (do not commit)
+HANDOFF.md
+macos-hud/
+artifacts/
+
+# Dependencies
+node_modules/
+
+# Build outputs & runtime data
+mcp-context-monitor/dist/
+mcp-context-monitor/.data/
+*.zip
+*.tar.gz
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+.idea/
+.vscode/

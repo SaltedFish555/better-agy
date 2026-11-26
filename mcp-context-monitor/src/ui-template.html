@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Antigravity Context Monitor</title>
+  <style>
+    :root {
+      --bg: var(--color-background-primary, #0f172a);
+      --card: var(--color-background-secondary, rgba(30, 41, 59, 0.72));
+      --card-alt: var(--color-background-tertiary, rgba(15, 23, 42, 0.55));
+      --fg: var(--color-text-primary, #e6edf5);
+      --muted: var(--color-text-secondary, #94a3b8);
+      --line: var(--color-border-primary, rgba(148, 163, 184, 0.22));
+      --accent: #62d4a7;
+      --cache: #38bdf8;
+      --warn: #f4c95d;
+      --danger: #fb7185;
+      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif);
+    }
+    [data-theme="light"] {
+      --bg: var(--color-background-primary, #ffffff);
+      --card: var(--color-background-secondary, #f8fafc);
+      --card-alt: var(--color-background-tertiary, #f1f5f9);
+      --fg: var(--color-text-primary, #172033);
+      --muted: var(--color-text-secondary, #64748b);
+      --line: var(--color-border-primary, rgba(15, 23, 42, 0.12));
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 12px/1.45 var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .dot[data-running="true"] {
+      box-shadow: 0 0 0 3px rgba(98, 212, 167, 0.25);
+    }
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    button, select {
+      font: inherit;
+      color: inherit;
+    }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 6px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 11px;
+      color: var(--fg);
+    }
+    .icon-btn:hover { opacity: 0.88; }
+    .conv-select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      font-size: 12px;
+      outline: none;
+    }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+    }
+    .ring-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring {
+      width: 68px;
+      height: 68px;
+      transform: rotate(-90deg);
+    }
+    .ring circle {
+      fill: none;
+      stroke-width: 6;
+    }
+    .ring .track { stroke: rgba(148, 163, 184, 0.24); }
+    .ring .fill {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      transition: stroke-dasharray 0.28s ease, stroke 0.2s ease;
+    }
+    [data-level="warn"] .ring .fill { stroke: var(--warn); }
+    [data-level="danger"] .ring .fill { stroke: var(--danger); }
+    .ring-label {
+      position: absolute;
+      font-weight: 700;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ctx-numbers {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      flex-wrap: wrap;
+    }
+    .caps {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .cap-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .cap-btn[data-active="true"] {
+      border-color: var(--accent);
+      color: var(--fg);
+      background: rgba(98, 212, 167, 0.14);
+    }
+    .card {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .muted { color: var(--muted); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+      text-align: right;
+    }
+    .bar-stack {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+      display: flex;
+      margin: 2px 0 4px;
+    }
+    .bar-cache { background: var(--cache); transition: width 0.25s ease; }
+    .bar-fresh { background: var(--accent); transition: width 0.25s ease; }
+    .legend-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      margin-right: 5px;
+    }
+    .steps-title {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 168px;
+      overflow-y: auto;
+    }
+    .step-item {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: var(--card-alt);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .error {
+      color: var(--danger);
+      font-size: 11px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="root" data-level="normal">
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot" id="run-dot"></span>
+        <span>Context Monitor</span>
+      </div>
+      <div class="meta-right">
+        <span id="updated">--</span>
+        <button class="icon-btn" id="refresh-btn" type="button">刷新</button>
+      </div>
+    </div>
+
+    <select class="conv-select" id="conv-select" aria-label="选择监控会话">
+      <option value="">⚡ 自动跟随最新活跃会话</option>
+    </select>
+
+    <div class="hero">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 68 68">
+          <circle class="track" cx="34" cy="34" r="28"></circle>
+          <circle class="fill" id="ring-fill" cx="34" cy="34" r="28"></circle>
+        </svg>
+        <span class="ring-label" id="ring-pct">0%</span>
+      </div>
+      <div class="hero-info">
+        <div class="ctx-numbers" id="ctx-numbers">-- / 512,000</div>
+        <div class="sub-row">
+          <span id="conv-status">等待数据…</span>
+          <div class="caps" id="cap-buttons">
+            <button class="cap-btn" type="button" data-cap="200000">200K</button>
+            <button class="cap-btn" type="button" data-cap="256000">256K</button>
+            <button class="cap-btn" type="button" data-cap="512000">512K</button>
+            <button class="cap-btn" type="button" data-cap="1000000">1M</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <span class="muted">Overall 速度</span>
+        <span id="speed-detail">--</span>
+      </div>
+      <div class="row">
+        <span class="muted">Model</span>
+        <span class="mono" id="model-detail">--</span>
+      </div>
+      <div class="row">
+        <span class="muted">轮次步数</span>
+        <span id="step-count">--</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="steps-title">
+        <span>Token 构成</span>
+        <span id="cache-rate">缓存命中 --</span>
+      </div>
+      <div class="bar-stack">
+        <div class="bar-cache" id="bar-cache" style="width:0%"></div>
+        <div class="bar-fresh" id="bar-fresh" style="width:0%"></div>
+      </div>
+      <div class="row">
+        <span class="muted"><span class="legend-dot" style="background:var(--cache)"></span>Cache Read（缓存读取）</span>
+        <span id="cache-tokens">--</span>
+      </div>
+      <div class="row">
+        <span class="muted"><span class="legend-dot" style="background:var(--accent)"></span>Fresh Input（新增输入）</span>
+        <span id="fresh-tokens">--</span>
+      </div>
+      <div class="row">
+        <span class="muted">本步输出 / 累计输出</span>
+        <span id="output-tokens">--</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="steps-title">
+        <span>最近步骤轨迹</span>
+        <span>上下文 / 输出</span>
+      </div>
+      <div class="step-list" id="step-list"></div>
+    </div>
+
+    <div class="error" id="error-box" hidden></div>
+  </div>
+  <script>/*__INLINE_SCRIPT__*/</script>
+</body>
+</html>

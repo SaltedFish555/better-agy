@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "monitor": {
+      "command": "/bin/bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/run-server.sh",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
