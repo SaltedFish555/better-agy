@@ -25,7 +25,7 @@
 
 ### 方式一：从 GitHub Release 一键安装（免构建）
 
-下载最新 Release 中的 `context-monitor-plugin.zip` 并解压到 `~/.gemini/config/plugins/`：
+下载**最新 Release**（当前为 `v1.0.1`）中的 `context-monitor-plugin.zip` 并解压到 `~/.gemini/config/plugins/`。`latest` 链接始终指向最新正式版；如需固定版本，把 URL 中的 `latest` 换成对应 tag（例如 `v1.0.1`）：
 
 ```bash
 mkdir -p ~/.gemini/config/plugins
@@ -33,7 +33,11 @@ curl -fL https://github.com/SaltedFish555/better-agy/releases/latest/download/co
 unzip -o /tmp/context-monitor-plugin.zip -d ~/.gemini/config/plugins/
 chmod +x ~/.gemini/config/plugins/context-monitor/bin/run-server.sh ~/.gemini/config/plugins/context-monitor/bin/server.mjs ~/.gemini/config/plugins/context-monitor/bin/fork-cli.mjs
 rm -f /tmp/context-monitor-plugin.zip
+# 确认版本（当前应为 1.0.1）
+grep '"version"' ~/.gemini/config/plugins/context-monitor/plugin.json
 ```
+
+> **覆盖升级后必须重启**：解压只更新磁盘文件，正在运行的旧 MCP 进程不会自动切换。请在 Antigravity 的 **MCP Servers** 设置中重启 `context-monitor_monitor`（或重启 Antigravity），然后重新打开面板。
 
 ### 方式二：从源码构建安装
 
