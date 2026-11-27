@@ -1,7 +1,7 @@
 {
   "name": "context-monitor",
   "displayName": "Context Monitor",
-  "version": "1.1.0",
+  "version": "1.0.1",
   "description": "实时监控 Antigravity 会话上下文窗口占用圆环、缓存命中、输出速度 (tok/s) 与实际响应模型，并支持从任意历史轮次 Fork 分叉新会话（面板按钮 + /fork 命令）。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
