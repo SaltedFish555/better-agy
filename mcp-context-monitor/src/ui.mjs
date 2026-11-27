@@ -3,6 +3,7 @@ import {
   applyDocumentTheme,
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps/app-with-deps';
+import { createForkController } from './ui-fork.mjs';
 
 const POLL_MS = 2000;
 const CIRCUMFERENCE = 2 * Math.PI * 28;
@@ -84,7 +85,10 @@ function render() {
     ? '--'
     : `${data.tps} tok/s${data.stepDurationSec ? ` (${data.stepDurationSec}s)` : ''}`;
   $('model-detail').textContent = data?.model || '--';
-  $('step-count').textContent = data?.stepCount != null ? `${data.stepCount} 步` : '--';
+  const turnCount = Array.isArray(data?.turns) ? data.turns.length : null;
+  $('step-count').textContent = data?.stepCount != null
+    ? `${turnCount != null ? `${turnCount} 轮 / ` : ''}${data.stepCount} 次`
+    : '--';
 
   const cacheTokens = data?.cacheReadTokens ?? 0;
   const freshTokens = data?.inputTokens ?? 0;
@@ -107,18 +111,6 @@ function render() {
     updateSelectOptions(data.conversations, data.title || data.conversationId?.slice(0, 8) || '');
   }
 
-  const history = Array.isArray(data?.history) ? [...data.history].reverse().slice(0, 8) : [];
-  $('step-list').innerHTML = history.length
-    ? history.map((item) => {
-        const speed = item.tps != null ? ` · ${item.tps} tok/s` : '';
-        return `<div class="step-item">
-          <span class="muted">#${escapeHtml(item.step)}</span>
-          <span>${fmt(item.used)} ctx</span>
-          <span class="muted">+${fmt(item.output)} out${escapeHtml(speed)}</span>
-        </div>`;
-      }).join('')
-    : '<div class="muted">尚无模型生成记录</div>';
-
   const errBox = $('error-box');
   errBox.hidden = !state.error;
   errBox.textContent = state.error || '';
@@ -134,13 +126,27 @@ function applyPayload(payload) {
   }
   state.error = '';
   render();
+  forkController?.onDataUpdated(payload);
 }
 
 const app = new App(
-  { name: 'Context Monitor', version: '1.0.0' },
+  { name: 'Context Monitor', version: '1.1.0' },
   {},
   { autoResize: true },
 );
+
+const forkController = createForkController({
+  app,
+  $,
+  escapeHtml,
+  fmt,
+  getActiveConversationId: () => state.pinnedConversationId || state.data?.conversationId || '',
+  getCachedTurns: () => state.data?.turns || [],
+  onForkCreated: (newConvId) => {
+    state.pinnedConversationId = newConvId;
+    pollNow();
+  },
+});
 
 app.ontoolinput = ({ arguments: args }) => {
   if (args?.conversationId) {
@@ -223,6 +229,7 @@ async function boot() {
     await app.connect();
     state.connected = true;
     syncHostContext(app.getHostContext());
+    forkController.refreshCapabilities();
 
     if (!state.data) {
       await pollNow();

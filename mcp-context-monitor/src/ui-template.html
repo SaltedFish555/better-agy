@@ -27,6 +27,7 @@
       --line: var(--color-border-primary, rgba(15, 23, 42, 0.12));
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body {
       margin: 0;
       padding: 0;
@@ -86,6 +87,145 @@
       color: var(--fg);
     }
     .icon-btn:hover { opacity: 0.88; }
+    .fork-launch-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(98, 212, 167, 0.55);
+      background: rgba(98, 212, 167, 0.14);
+      color: var(--fg);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .fork-launch-btn:hover {
+      background: rgba(98, 212, 167, 0.22);
+      border-color: var(--accent);
+    }
+    .fork-launch-btn[data-active="true"] {
+      background: rgba(98, 212, 167, 0.24);
+      border-color: var(--accent);
+    }
+    .fork-launch-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .fork-launch-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .fork-launch-arrow {
+      width: 18px;
+      height: 18px;
+      color: var(--fg);
+      opacity: 0.78;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .fork-launch-btn:hover .fork-launch-arrow {
+      opacity: 1;
+    }
+    .fork-launch-btn[data-active="true"] .fork-launch-arrow {
+      transform: rotate(180deg);
+    }
+    .fork-status-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .fork-drawer {
+      gap: 8px;
+    }
+    .fork-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .turn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .turn-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--card-alt);
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .turn-item[data-selected="true"] {
+      border-color: var(--accent);
+      background: rgba(98, 212, 167, 0.12);
+    }
+    .turn-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+    }
+    .turn-badge {
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .turn-user {
+      font-size: 11.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .turn-reply {
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fork-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .btn-primary {
+      flex: 1;
+      border: 0;
+      border-radius: 7px;
+      padding: 6px 10px;
+      background: var(--accent);
+      color: #0b1320;
+      font-weight: 600;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .fork-status {
+      flex: 1;
+      min-width: 0;
+      font-size: 11px;
+      color: var(--accent);
+      word-break: break-word;
+    }
+    .fork-status[data-error="true"] {
+      color: var(--danger);
+    }
     .conv-select {
       width: 100%;
       padding: 6px 8px;
@@ -223,24 +363,6 @@
       display: flex;
       justify-content: space-between;
     }
-    .step-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      max-height: 168px;
-      overflow-y: auto;
-    }
-    .step-item {
-      display: grid;
-      grid-template-columns: 42px 1fr auto;
-      gap: 8px;
-      align-items: center;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: var(--card-alt);
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-    }
     .error {
       color: var(--danger);
       font-size: 11px;
@@ -287,6 +409,37 @@
       </div>
     </div>
 
+    <button class="fork-launch-btn" id="fork-toggle-btn" type="button" data-active="false" aria-expanded="false" aria-controls="fork-drawer">
+      <span class="fork-launch-left">
+        <svg class="fork-launch-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="4.5" cy="3.5" r="1.7"/>
+          <circle cx="11.5" cy="3.5" r="1.7"/>
+          <circle cx="8" cy="12.5" r="1.7"/>
+          <path d="M4.5 5.2V7c0 1.4 3.5 1.4 3.5 3.8M11.5 5.2V7c0 1.4-3.5 1.4-3.5 3.8"/>
+        </svg>
+        <span>Fork 会话</span>
+      </span>
+      <svg class="fork-launch-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 7.5L10 12.5L15 7.5"/>
+      </svg>
+    </button>
+
+    <div class="fork-status-row">
+      <div class="fork-status" id="fork-status" hidden></div>
+      <button class="icon-btn" id="fork-jump-btn" type="button" hidden>监控新分支</button>
+    </div>
+
+    <div class="card fork-drawer" id="fork-drawer" hidden>
+      <div class="fork-head">
+        <span>选择截止轮次（保留该轮及之前全部对话）</span>
+      </div>
+      <div class="turn-list" id="fork-turns"></div>
+      <div class="fork-actions">
+        <button class="btn-primary" id="fork-submit-btn" type="button">创建分支会话</button>
+        <button class="icon-btn" id="fork-copy-btn" type="button">复制上下文</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="row">
         <span class="muted">Overall 速度</span>
@@ -297,7 +450,7 @@
         <span class="mono" id="model-detail">--</span>
       </div>
       <div class="row">
-        <span class="muted">轮次步数</span>
+        <span class="muted">对话轮次 / 模型调用</span>
         <span id="step-count">--</span>
       </div>
     </div>
@@ -323,14 +476,6 @@
         <span class="muted">本步输出 / 累计输出</span>
         <span id="output-tokens">--</span>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="steps-title">
-        <span>最近步骤轨迹</span>
-        <span>上下文 / 输出</span>
-      </div>
-      <div class="step-list" id="step-list"></div>
     </div>
 
     <div class="error" id="error-box" hidden></div>

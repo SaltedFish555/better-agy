@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { discoverLsCredentials } from './ls-credentials.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_MAX_TOKENS = 512000;
@@ -76,17 +77,21 @@ function cleanPreview(raw) {
 }
 
 async function fetchConversationMetaMap() {
-  const addr = process.env.ANTIGRAVITY_LS_ADDRESS;
-  const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
   const map = new Map();
-  if (!addr || !csrf) return map;
+  let credentials = null;
   try {
-    const res = await fetch(`http://${addr}/product.v1.ConversationService/ListConversations`, {
+    credentials = (await discoverLsCredentials())[0] || null;
+  } catch {
+    credentials = null;
+  }
+  if (!credentials) return map;
+  try {
+    const res = await fetch(`http://${credentials.address}/product.v1.ConversationService/ListConversations`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Connect-Protocol-Version': '1',
-        'x-antigravity-csrf-token': csrf,
+        'x-antigravity-csrf-token': credentials.csrfToken,
       },
       body: JSON.stringify({ pageSize: 30, includeArchived: false }),
       signal: AbortSignal.timeout(700),
@@ -102,7 +107,7 @@ async function fetchConversationMetaMap() {
       });
     }
   } catch {
-    // Ignore optional enrichment errors when LS env vars are absent.
+    // Ignore optional enrichment errors (Language Server unavailable).
   }
   return map;
 }
@@ -150,12 +155,12 @@ export async function listRecentConversations(limit = 15) {
             readAnnotationPbtxt(entry.name),
           ]);
           if (stat.size <= 0 || annotation.archived) return null;
-          const activeMs = Math.max(stat.mtimeMs, annotation.lastUserViewMs || 0);
           return {
             id: entry.name,
             transcriptPath,
             mtimeMs: stat.mtimeMs,
-            activeMs,
+            // 以「用户最近打开」为准；未被打开过的会话（如后台生成的分支）不会抢占当前会话。
+            activeMs: annotation.lastUserViewMs || 0,
             annotation,
           };
         } catch {
@@ -166,7 +171,7 @@ export async function listRecentConversations(limit = 15) {
 
   const valid = candidates
     .filter(Boolean)
-    .sort((a, b) => b.activeMs - a.activeMs)
+    .sort((a, b) => (b.activeMs - a.activeMs) || (b.mtimeMs - a.mtimeMs))
     .slice(0, limit);
 
   const [metaMap, peeks] = await Promise.all([
